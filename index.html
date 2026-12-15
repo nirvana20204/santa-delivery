@@ -150,6 +150,22 @@ button:active {
   pointer-events: none;
 }
 .pause small { font: 600 14px system-ui; color: #dbe8ff; }
+.hint {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: max(76px, calc(50% - min(50dvh, 325px) + 76px));
+  transform: translateX(-50%);
+  background: #06133edb;
+  border: 1px solid #ffda7666;
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffda76;
+  white-space: nowrap;
+  pointer-events: none;
+}
 @media (max-width: 700px) {
   .game canvas { width: 100vw; height: 59.17vw; border-radius: 0; }
   .panel { padding: 25px 20px; }
@@ -166,6 +182,7 @@ button:active {
   .hud button { padding: 7px 8px; }
   .hud .mute { display: none; }
   .drop { bottom: 18px; right: 18px; padding: 16px 23px; }
+  .hint { bottom: 84px; font-size: 11px; padding: 7px 12px; }
   .pause { font-size: 24px; }
 }
 @media (prefers-reduced-motion: reduce) { button { transition: none; } }
@@ -180,8 +197,11 @@ button:active {
     <h1>Santa Delivery</h1>
     <p>Fly over the snowy village and deliver gifts down chimneys before time runs out.</p>
     <div class="how">
-      <b>Keyboard:</b> Arrow keys to fly · Space to drop<br>
-      <b>Touch:</b> Drag Santa · Tap or press DROP
+      <b>Keyboard:</b> Hold arrow keys to fly · Space to drop<br>
+      <b>Touch:</b> Drag Santa · Tap or press DROP<br>
+      <b>90s · 3 lives · Combo up to x5 · Golden chimney 500</b><br>
+      Drop early! Gifts take ~1s to fall while chimneys slide left —
+      release while the chimney is still well to your right.
     </div>
     <button id="startBtn">Start Run</button>
     <small>Best score: <span id="startBest">0</span></small>
@@ -204,6 +224,7 @@ button:active {
     <button class="mute" id="muteBtn">Sound on</button>
   </div>
   <button class="drop" id="dropBtn" hidden>DROP GIFT</button>
+  <div class="hint" id="dropHint" hidden>Drop early — aim ahead of the chimney!</div>
   <div class="pause" id="pause" hidden>
     PAUSED<small>Press P or Pause to resume</small>
   </div>
@@ -300,6 +321,7 @@ function start() {
   $('results').hidden = true;
   $('hud').hidden = false;
   $('dropBtn').hidden = false;
+  $('dropHint').hidden = false;
   $('pause').hidden = true;
   sound(740, .12);
   last = performance.now();
@@ -467,6 +489,7 @@ function finish() {
   localStorage.setItem('santa-best', best);
   $('hud').hidden = true;
   $('dropBtn').hidden = true;
+  $('dropHint').hidden = true;
   $('finalScore').textContent = s.score.toLocaleString();
   $('rank').textContent = s.score >= 3000 ? 'Christmas Legend' :
     s.score >= 1500 ? 'Sleigh Pro' : s.score >= 600 ? 'Gift Runner' :
@@ -626,6 +649,7 @@ function loop(now) {
   let dt = Math.min(.035, (now - s.last) / 1000);
   s.last = now;
   update(dt);
+  if (s && s.t > 6) $('dropHint').hidden = true;
   draw();
   hud();
   if (mode === 'play') raf = requestAnimationFrame(loop);

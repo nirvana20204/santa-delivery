@@ -1,0 +1,685 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+  content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Santa Delivery</title>
+<style>
+:root {
+  font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+  color: #fff;
+  background: #06113a;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #06113a;
+}
+body { overscroll-behavior: none; touch-action: none; }
+.game {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  min-height: 100dvh;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+.game canvas {
+  width: min(100vw, calc(100dvh * 1.692));
+  height: min(100dvh, calc(100vw / 1.692));
+  max-width: 1100px;
+  max-height: 650px;
+  display: block;
+  background: #081646;
+  border-radius: 18px;
+  box-shadow: 0 20px 70px #0008;
+  touch-action: none;
+}
+.panel {
+  position: absolute;
+  z-index: 5;
+  width: min(560px, calc(100% - 28px));
+  padding: 34px;
+  text-align: center;
+  border: 1px solid #ffffff30;
+  border-radius: 24px;
+  background: linear-gradient(145deg, #101f59f2, #142e6de8);
+  box-shadow: 0 20px 70px #0009;
+}
+.eyebrow {
+  color: #ffda76;
+  letter-spacing: .2em;
+  font-size: 11px;
+  font-weight: 800;
+}
+.panel h1, .panel h2 {
+  font-family: Georgia, serif;
+  color: #fff2bd;
+  font-size: clamp(34px, 7vw, 60px);
+  line-height: 1.05;
+  text-shadow: 0 4px #7e2c4d;
+  margin: 14px 0 20px;
+}
+.panel h2 { font-size: clamp(28px, 6vw, 48px); }
+.panel p { color: #d9e7ff; line-height: 1.55; }
+.how {
+  color: #b9cdf0;
+  line-height: 1.8;
+  background: #04113b99;
+  border-radius: 12px;
+  padding: 14px;
+  margin: 22px 0;
+}
+.how b { color: #fff2bd; }
+button {
+  font: 700 15px system-ui, sans-serif;
+  border: 0;
+  border-radius: 999px;
+  padding: 14px 27px;
+  color: #fff;
+  background: #e84d5a;
+  box-shadow: 0 6px #8e304d, 0 10px 25px #0005;
+  cursor: pointer;
+}
+button:hover { filter: brightness(1.12); transform: translateY(-1px); }
+button:active {
+  transform: translateY(2px);
+  box-shadow: 0 3px #8e304d;
+}
+.panel small { display: block; margin-top: 18px; color: #9fb7df; }
+.hud {
+  position: absolute;
+  z-index: 3;
+  top: max(12px, calc(50% - min(50dvh, 325px) + 16px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(1060px, calc(100% - 28px));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hud span {
+  background: #06133edb;
+  border: 1px solid #ffffff22;
+  border-radius: 10px;
+  padding: 7px 10px;
+  font-size: 11px;
+  color: #b8caea;
+  white-space: nowrap;
+}
+.hud b {
+  display: block;
+  color: #fff;
+  font-size: 16px;
+  margin-top: 1px;
+}
+.hud span:nth-child(3) b { color: #ff7782; letter-spacing: 2px; }
+.hud button {
+  margin-left: auto;
+  padding: 9px 12px;
+  font-size: 11px;
+  background: #ffffff20;
+  box-shadow: none;
+}
+.hud .mute { margin-left: 0; }
+.drop {
+  position: absolute;
+  z-index: 4;
+  right: max(18px, calc(50% - min(50vw, 550px) + 18px));
+  bottom: max(18px, calc(50% - min(50dvh, 325px) + 18px));
+  background: #ffc34c;
+  color: #3a2141;
+  box-shadow: 0 6px #a46538, 0 10px 25px #0005;
+}
+.pause {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  font: bold 32px Georgia;
+  color: #fff2bd;
+  text-shadow: 0 3px #7e2c4d;
+  pointer-events: none;
+}
+.pause small { font: 600 14px system-ui; color: #dbe8ff; }
+@media (max-width: 700px) {
+  .game canvas { width: 100vw; height: 59.17vw; border-radius: 0; }
+  .panel { padding: 25px 20px; }
+  .panel p { font-size: 14px; }
+  .how { font-size: 12px; }
+  .hud {
+    top: 10px;
+    width: calc(100% - 14px);
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .hud span { padding: 5px 6px; font-size: 9px; }
+  .hud b { font-size: 12px; }
+  .hud button { padding: 7px 8px; }
+  .hud .mute { display: none; }
+  .drop { bottom: 18px; right: 18px; padding: 16px 23px; }
+  .pause { font-size: 24px; }
+}
+@media (prefers-reduced-motion: reduce) { button { transition: none; } }
+</style>
+</head>
+<body>
+<main class="game" id="game">
+  <canvas id="canvas" width="1100" height="650" tabindex="-1"
+    aria-label="Santa Delivery game"></canvas>
+  <section class="panel" id="start">
+    <div class="eyebrow">NORTH POLE EXPRESS</div>
+    <h1>Santa Delivery</h1>
+    <p>Fly over the snowy village and deliver gifts down chimneys before time runs out.</p>
+    <div class="how">
+      <b>Keyboard:</b> Arrow keys to fly · Space to drop<br>
+      <b>Touch:</b> Drag Santa · Tap or press DROP
+    </div>
+    <button id="startBtn">Start Run</button>
+    <small>Best score: <span id="startBest">0</span></small>
+  </section>
+  <section class="panel" id="results" hidden>
+    <div class="eyebrow">RUN COMPLETE</div>
+    <h2 id="rank">Rookie Elf</h2>
+    <div class="final" id="finalScore">0</div>
+    <p>FINAL SCORE</p>
+    <div class="how" id="resultStats"></div>
+    <button id="againBtn">Play Again</button>
+  </section>
+  <div class="hud" id="hud" hidden>
+    <span>Score<b id="score">0</b></span>
+    <span>Time<b id="time">90s</b></span>
+    <span>Lives<b id="lives">♥♥♥</b></span>
+    <span>Combo<b id="combo">x1</b></span>
+    <span>Delivered<b id="delivered">0</b></span>
+    <button id="pauseBtn">Pause</button>
+    <button class="mute" id="muteBtn">Sound on</button>
+  </div>
+  <button class="drop" id="dropBtn" hidden>DROP GIFT</button>
+  <div class="pause" id="pause" hidden>
+    PAUSED<small>Press P or Pause to resume</small>
+  </div>
+</main>
+<script>
+(() => {
+'use strict';
+const W = 1100;
+const H = 650;
+const c = document.getElementById('canvas');
+const x = c.getContext('2d');
+let mode = 'start';
+let muted = false;
+let raf = 0;
+let last = 0;
+let keys = {};
+let audio = null;
+let best = Number(localStorage.getItem('santa-best') || 0);
+let s;
+const $ = id => document.getElementById(id);
+const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+function sound(f = 500, d = .08) {
+  if (muted) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+    let o = audio.createOscillator();
+    let g = audio.createGain();
+    o.type = 'sine';
+    o.frequency.value = f;
+    g.gain.value = .035;
+    o.connect(g);
+    g.connect(audio.destination);
+    o.start();
+    o.stop(audio.currentTime + d);
+  } catch (e) { /* audio is optional */ }
+}
+function house(px, i) {
+  return {
+    x: px,
+    w: 100 + (i % 3) * 18,
+    roof: 455 - (i % 4) * 22,
+    golden: false,
+    until: 0
+  };
+}
+function tower(px) {
+  return { x: px, w: 54, roof: 320, until: 0 };
+}
+function drone(px) {
+  return { x: px, y: 175, phase: Math.random() * 7, w: 58 };
+}
+function start() {
+  document.activeElement?.blur();
+  c.focus();
+  s = {
+    t: 0,
+    last: performance.now(),
+    score: 0,
+    delivered: 0,
+    combo: 1,
+    bestCombo: 1,
+    golden: 0,
+    lives: 3,
+    x: 180,
+    y: 285,
+    cool: 0,
+    inv: 0,
+    shake: 0,
+    houses: [],
+    towers: [],
+    drones: [],
+    gifts: [],
+    parts: [],
+    floats: [],
+    snow: Array.from({ length: 90 }, (_, i) => ({
+      x: i * 83 % W,
+      y: i * 47 % H,
+      r: 1 + i % 3,
+      v: 18 + i % 28
+    })),
+    stars: Array.from({ length: 60 }, (_, i) => ({
+      x: i * 173 % W,
+      y: 25 + i * 71 % 230,
+      a: .35 + i % 6 / 10
+    })),
+    paused: false,
+    nextTower: 5,
+    nextDrone: 7
+  };
+  for (let i = 0; i < 8; i++) s.houses.push(house(160 + i * 170, i));
+  mode = 'play';
+  $('start').hidden = true;
+  $('results').hidden = true;
+  $('hud').hidden = false;
+  $('dropBtn').hidden = false;
+  $('pause').hidden = true;
+  sound(740, .12);
+  last = performance.now();
+  cancelAnimationFrame(raf);
+  raf = requestAnimationFrame(loop);
+}
+function drop() {
+  if (mode !== 'play' || !s || s.paused || s.cool > 0) return;
+  try {
+    s.gifts.push({ x: s.x + 32, y: s.y + 12, vx: 155, vy: 25, age: 0 });
+    s.cool = .42;
+    sound(360, .06);
+  } catch (e) { /* malformed gift cannot take down the run */ }
+}
+function burst(px, py, col) {
+  if (!s) return;
+  for (let i = 0; i < 16; i++) {
+    s.parts.push({
+      x: px,
+      y: py,
+      vx: Math.cos(i) * (25 + i * 3),
+      vy: Math.sin(i) * (25 + i * 3),
+      life: .7,
+      col
+    });
+  }
+}
+function hitPlayer(h) {
+  return Math.abs(h.x + h.w * .5 - s.x) < 48 &&
+    s.y + 28 > h.roof - 30 && s.y < h.roof + 35;
+}
+function hitDrone(d) {
+  return Math.abs(d.x + d.w * .5 - s.x) < 52 &&
+    Math.abs(d.y - s.y) < 42;
+}
+function crash() {
+  if (!s || s.inv > 0) return;
+  s.lives--;
+  s.combo = 1;
+  s.inv = 1.8;
+  s.shake = .35;
+  burst(s.x, s.y, '#ff7080');
+  sound(140, .2);
+}
+function update(dt) {
+  if (!s || s.paused) return;
+  s.t += dt;
+  s.cool = Math.max(0, s.cool - dt);
+  s.inv = Math.max(0, s.inv - dt);
+  let diff = 1 + s.t / 90;
+  let scroll = 88 + diff * 30;
+  s.x = clamp(s.x + ((keys.ArrowRight ? 1 : 0) -
+    (keys.ArrowLeft ? 1 : 0)) * 270 * dt, 55, W - 95);
+  s.y = clamp(s.y + ((keys.ArrowDown ? 1 : 0) -
+    (keys.ArrowUp ? 1 : 0)) * 270 * dt, 90, 410);
+  s.houses.forEach(h => { h.x -= scroll * dt; });
+  s.towers.forEach(h => { h.x -= scroll * dt; });
+  s.drones.forEach(d => {
+    d.x -= (scroll + 75) * dt;
+    d.y = d.base + Math.sin(s.t * 3 + d.phase) * 18;
+  });
+  if (s.houses.at(-1)?.x < W - 120) {
+    let h = house(W + 70, Math.random() * 5 | 0);
+    if (Math.random() < .18) {
+      h.golden = true;
+      h.until = s.t + 6;
+    }
+    s.houses.push(h);
+  }
+  if (s.t >= s.nextTower) {
+    s.towers.push(tower(W + 80));
+    s.nextTower += 10 - Math.min(3, s.t / 30);
+  }
+  if (s.t >= s.nextDrone) {
+    let d = drone(W + 90);
+    d.base = 130 + Math.random() * 150;
+    s.drones.push(d);
+    let rate = s.t >= 60 ? 4.5 : s.t >= 30 ? 6 : 8;
+    s.nextDrone += rate;
+  }
+  s.houses = s.houses.filter(h => h.x > -180);
+  s.towers = s.towers.filter(h => h.x > -100);
+  s.drones = s.drones.filter(d => d.x > -100);
+  for (let i = s.gifts.length - 1; i >= 0; i--) {
+    let g = s.gifts[i];
+    if (!g || !Number.isFinite(g.x)) {
+      s.gifts.splice(i, 1);
+      continue;
+    }
+    g.age += dt;
+    g.x += (g.vx - scroll) * dt;
+    g.y += g.vy * dt;
+    g.vy += 235 * dt;
+    let removed = false;
+    for (const h of s.houses) {
+      let cx = h.x + h.w * .68;
+      if (Math.abs(g.x - cx) < 24 && g.y > h.roof - 22 &&
+        g.y < h.roof + 20) {
+        let gold = !!h.golden && s.t < h.until;
+        let pts = gold ? 500 : 100;
+        let m = clamp(s.combo, 1, 5);
+        s.score += pts * m;
+        s.delivered++;
+        s.combo = Math.min(5, s.combo + 1);
+        s.bestCombo = Math.max(s.bestCombo, s.combo);
+        if (gold) s.golden++;
+        s.floats.push({ x: cx, y: h.roof - 20, text: '+' + pts * m,
+          life: 1, gold });
+        burst(cx, h.roof, gold ? '#ffd45a' : '#fff');
+        sound(gold ? 980 : 650, .12);
+        removed = true;
+        break;
+      }
+    }
+    if (!removed && g.y > 470) {
+      s.combo = 1;
+      removed = true;
+    }
+    if (removed || g.y > H + 30 || g.age > 5) s.gifts.splice(i, 1);
+  }
+  if (s.inv <= 0) {
+    for (const h of s.houses) {
+      if (hitPlayer(h)) {
+        crash();
+        break;
+      }
+    }
+    for (const h of s.towers) {
+      if (hitPlayer(h)) {
+        crash();
+        break;
+      }
+    }
+    for (const d of s.drones) {
+      if (hitDrone(d)) {
+        crash();
+        break;
+      }
+    }
+  }
+  for (const p of s.parts) {
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vy += 80 * dt;
+    p.life -= dt;
+  }
+  s.parts = s.parts.filter(p => p.life > 0);
+  for (const f of s.floats) {
+    f.y -= 30 * dt;
+    f.life -= dt;
+  }
+  s.floats = s.floats.filter(f => f.life > 0);
+  for (const n of s.snow) {
+    n.y += n.v * dt;
+    n.x -= 10 * dt;
+    if (n.y > H) n.y = -5;
+    if (n.x < 0) n.x = W;
+  }
+  if (s.t >= 90 || s.lives <= 0) finish();
+}
+function finish() {
+  if (mode !== 'play') return;
+  mode = 'results';
+  best = Math.max(best, s.score);
+  localStorage.setItem('santa-best', best);
+  $('hud').hidden = true;
+  $('dropBtn').hidden = true;
+  $('finalScore').textContent = s.score.toLocaleString();
+  $('rank').textContent = s.score >= 3000 ? 'Christmas Legend' :
+    s.score >= 1500 ? 'Sleigh Pro' : s.score >= 600 ? 'Gift Runner' :
+    'Rookie Elf';
+  $('resultStats').innerHTML = `Gifts delivered <b>${s.delivered}</b> · ` +
+    `Best combo <b>x${s.bestCombo}</b><br>Golden chimneys ` +
+    `<b>${s.golden}</b> · Best score <b>${best.toLocaleString()}</b>`;
+  $('results').hidden = false;
+  cancelAnimationFrame(raf);
+}
+function drawHouse(h) {
+  let y = h.roof;
+  x.fillStyle = '#7d345d';
+  x.fillRect(h.x, y, h.w, 190);
+  x.fillStyle = '#edf6ff';
+  x.beginPath();
+  x.moveTo(h.x - 12, y);
+  x.lineTo(h.x + h.w / 2, y - 44);
+  x.lineTo(h.x + h.w + 12, y);
+  x.fill();
+  x.fillStyle = '#542943';
+  x.fillRect(h.x + h.w * .64, y - 31, 17, 32);
+  x.fillStyle = '#ffd660';
+  x.fillRect(h.x + 20, y + 27, 19, 30);
+  x.fillRect(h.x + 62, y + 27, 19, 30);
+  x.fillStyle = '#21365f';
+  x.fillRect(h.x + 43, y + 104, 25, 76);
+  if (h.golden && s.t < h.until) {
+    x.shadowBlur = 18;
+    x.shadowColor = '#ffd45a';
+    x.fillStyle = '#ffd45a';
+    x.fillRect(h.x + h.w * .64 - 3, y - 36, 23, 9);
+    x.shadowBlur = 0;
+    x.fillStyle = '#fff3a4';
+    x.font = 'bold 11px system-ui';
+    x.fillText(Math.max(0, h.until - s.t).toFixed(1) + 's',
+      h.x + h.w * .55, y - 43);
+  }
+}
+function drawTower(h) {
+  let y = h.roof;
+  x.fillStyle = '#75452f';
+  x.fillRect(h.x, y, h.w, 230);
+  x.fillStyle = '#b87842';
+  x.fillRect(h.x + 8, y + 18, h.w - 16, 88);
+  x.fillStyle = '#ffd45a';
+  x.fillRect(h.x + 17, y + 36, 20, 25);
+  x.fillStyle = '#4a2930';
+  x.beginPath();
+  x.moveTo(h.x - 10, y + 18);
+  x.lineTo(h.x + h.w / 2, y - 35);
+  x.lineTo(h.x + h.w + 10, y + 18);
+  x.fill();
+  x.fillStyle = '#d99b4a';
+  x.fillRect(h.x + 5, y + 108, 8, 122);
+  x.fillRect(h.x + h.w - 13, y + 108, 8, 122);
+}
+function drawDrone(d) {
+  let y = d.y;
+  x.fillStyle = '#394567';
+  x.fillRect(d.x, y, d.w, 16);
+  x.fillStyle = '#a9c0e8';
+  x.fillRect(d.x + 15, y - 5, 28, 25);
+  x.fillStyle = '#b8d3ef';
+  x.fillRect(d.x - 8, y - 8, 22, 4);
+  x.fillRect(d.x + d.w - 14, y - 8, 22, 4);
+  x.fillStyle = Math.floor(s.t * 6) % 2 ? '#ff344e' : '#7d142d';
+  x.beginPath();
+  x.arc(d.x + d.w / 2, y + 8, 4, 0, 7);
+  x.fill();
+}
+function draw() {
+  x.save();
+  x.clearRect(0, 0, W, H);
+  let g = x.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#07133f');
+  g.addColorStop(.65, '#152f70');
+  g.addColorStop(1, '#d7efff');
+  x.fillStyle = g;
+  x.fillRect(0, 0, W, H);
+  x.fillStyle = '#fff3c2';
+  x.beginPath();
+  x.arc(890, 95, 55, 0, 7);
+  x.fill();
+  x.fillStyle = '#b7cae5';
+  x.beginPath();
+  x.arc(912, 82, 53, 0, 7);
+  x.fill();
+  s.stars.forEach(a => {
+    x.globalAlpha = a.a;
+    x.fillStyle = '#fff';
+    x.fillRect(a.x, a.y, 2, 2);
+  });
+  x.globalAlpha = 1;
+  x.fillStyle = '#0d1d50';
+  x.beginPath();
+  x.moveTo(0, 380);
+  for (let i = 0; i <= W; i += 80) x.lineTo(i, 290 + i % 160);
+  x.lineTo(W, H);
+  x.lineTo(0, H);
+  x.fill();
+  x.fillStyle = '#27477f';
+  x.fillRect(0, 438, W, 212);
+  s.houses.forEach(drawHouse);
+  s.towers.forEach(drawTower);
+  s.drones.forEach(drawDrone);
+  s.snow.forEach(n => {
+    x.globalAlpha = .55;
+    x.beginPath();
+    x.arc(n.x, n.y, n.r, 0, 7);
+    x.fill();
+  });
+  x.globalAlpha = 1;
+  s.gifts.forEach(g => {
+    x.fillStyle = '#e84d5a';
+    x.fillRect(g.x - 9, g.y - 8, 18, 16);
+    x.fillStyle = '#ffd45a';
+    x.fillRect(g.x - 2, g.y - 8, 4, 16);
+    x.fillRect(g.x - 9, g.y - 2, 18, 4);
+  });
+  if (s.inv <= 0 || Math.floor(s.inv * 12) % 2) {
+    x.font = '42px serif';
+    x.fillText('🛷', s.x - 25, s.y + 22);
+    x.fillStyle = '#f0c4a3';
+    x.beginPath();
+    x.arc(s.x + 10, s.y - 16, 11, 0, 7);
+    x.fill();
+    x.fillStyle = '#e84d5a';
+    x.fillRect(s.x - 3, s.y - 7, 28, 27);
+    x.fillStyle = '#fff';
+    x.fillRect(s.x - 5, s.y - 9, 32, 6);
+  }
+  s.parts.forEach(p => {
+    x.globalAlpha = Math.max(0, p.life);
+    x.fillStyle = p.col;
+    x.fillRect(p.x, p.y, 5, 5);
+  });
+  s.floats.forEach(f => {
+    x.globalAlpha = Math.min(1, f.life);
+    x.fillStyle = f.gold ? '#ffd45a' : '#fff';
+    x.font = 'bold 22px system-ui';
+    x.fillText(f.text, f.x, f.y);
+  });
+  x.restore();
+}
+function hud() {
+  if (!s) return;
+  $('score').textContent = s.score;
+  $('time').textContent = Math.ceil(90 - s.t) + 's';
+  $('lives').textContent = '♥'.repeat(Math.max(0, s.lives)) +
+    '♡'.repeat(Math.max(0, 3 - s.lives));
+  $('combo').textContent = 'x' + s.combo;
+  $('delivered').textContent = s.delivered;
+}
+function loop(now) {
+  if (mode !== 'play') return;
+  let dt = Math.min(.035, (now - s.last) / 1000);
+  s.last = now;
+  update(dt);
+  draw();
+  hud();
+  if (mode === 'play') raf = requestAnimationFrame(loop);
+}
+window.addEventListener('keydown', e => {
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']
+    .includes(e.code) && mode === 'play') {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+  if (mode === 'play') {
+    if (e.code === 'Space' && !e.repeat) drop();
+    if (e.key.toLowerCase() === 'p' || e.key === 'Escape') {
+      s.paused = !s.paused;
+      $('pause').hidden = !s.paused;
+    }
+  }
+  keys[e.code] = true;
+}, { passive: false });
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+let touch = { x: 0, y: 0, moved: false, t: 0 };
+c.addEventListener('pointerdown', e => {
+  if (mode !== 'play') return;
+  touch = { x: e.clientX, y: e.clientY, moved: false, t: performance.now() };
+  c.setPointerCapture?.(e.pointerId);
+});
+c.addEventListener('pointermove', e => {
+  if (mode !== 'play' || !touch.t) return;
+  let r = c.getBoundingClientRect();
+  let dx = e.clientX - touch.x;
+  let dy = e.clientY - touch.y;
+  if (Math.abs(dx) + Math.abs(dy) > 8) touch.moved = true;
+  s.x = clamp((e.clientX - r.left) * W / r.width, 55, W - 95);
+  s.y = clamp((e.clientY - r.top) * H / r.height, 90, 410);
+});
+c.addEventListener('pointerup', e => {
+  if (mode === 'play' && !touch.moved &&
+    performance.now() - touch.t < 280) drop();
+  touch.t = 0;
+});
+$('startBtn').onclick = start;
+$('againBtn').onclick = start;
+$('dropBtn').onclick = drop;
+$('pauseBtn').onclick = () => {
+  if (mode === 'play') {
+    s.paused = !s.paused;
+    $('pause').hidden = !s.paused;
+  }
+};
+$('muteBtn').onclick = () => {
+  muted = !muted;
+  $('muteBtn').textContent = muted ? 'Sound off' : 'Sound on';
+};
+$('startBest').textContent = best;
+})();
+</script>
+</body>
+</html>
